@@ -1,0 +1,47 @@
+default_workflow_ref: plan-trip
+
+workflows:
+  - id: plan-trip
+    name: "Full Trip Planner"
+    description: "Complete travel planning pipeline: parse preferences → research → itinerary → accommodations → budget gate → quality review → concierge finalization → compile package"
+    phases:
+      - parse-request
+      - research-destination
+      - plan-itinerary
+      - find-accommodations
+      - estimate-budget:
+          on_verdict:
+            within-budget:
+              target: review-trip
+            over-budget:
+              target: plan-itinerary
+            way-over:
+              target: research-destination
+          max_rework_attempts: 3
+      - review-trip:
+          on_verdict:
+            approve:
+              target: finalize-trip
+            rework:
+              target: plan-itinerary
+            fail:
+              target: research-destination
+          max_rework_attempts: 3
+      - finalize-trip
+      - compile-output
+    post_success:
+      merge:
+        strategy: squash
+        target_branch: main
+        create_pr: true
+        auto_merge: true
+        cleanup_worktree: true
+
+  - id: quick-plan
+    name: "Quick Itinerary"
+    description: "Fast itinerary-only pipeline: parse → research → plan → compile. Skips accommodations, budget analysis, quality review, and concierge. Produces a rough day-by-day itinerary in minutes."
+    phases:
+      - parse-request
+      - research-destination
+      - plan-itinerary
+      - compile-output

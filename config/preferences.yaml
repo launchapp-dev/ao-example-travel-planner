@@ -1,0 +1,45 @@
+# Default Trip Preferences Template
+# Copy this to requests/<your-trip>.yaml and fill in your details.
+
+destination: ""            # City, Country (e.g. "Barcelona, Spain")
+origin_city: ""            # Your departure city (e.g. "New York, NY")
+
+dates:
+  start: ""                # YYYY-MM-DD
+  end: ""                  # YYYY-MM-DD
+  nights: 0                # Number of nights (auto-calculated, but you can set manually)
+
+budget:
+  total: 0                 # Total trip budget in currency below
+  currency: USD            # Currency code (USD, EUR, GBP, etc.)
+  notes: ""                # e.g. "Flights already booked", "Accommodation only budget"
+
+travelers:
+  count: 1                 # Number of travelers
+  type: solo               # solo | couple | friends | family
+  ages: []                 # List of ages (helpful for family trips)
+
+interests: []
+  # Examples:
+  # - food and restaurants
+  # - history and museums
+  # - hiking and nature
+  # - beaches and water sports
+  # - nightlife and bars
+  # - art and architecture
+  # - shopping
+  # - local culture
+  # - photography
+  # - adventure sports
+
+must_see: []               # Specific attractions or experiences you don't want to miss
+
+avoid: []                  # Things you don't want: e.g. "tourist traps", "museums", "loud venues"
+
+accommodation_preference: mid-range  # budget | mid-range | luxury
+
+dietary:
+  restrictions: none       # vegetarian | vegan | halal | kosher | gluten-free | none
+  notes: ""                # Any additional food notes
+
+other_notes: ""            # Any other context for the planners

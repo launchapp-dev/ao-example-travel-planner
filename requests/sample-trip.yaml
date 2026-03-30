@@ -1,0 +1,49 @@
+# Sample Trip Request — Tokyo, Japan
+# Edit this file and run `ao workflow run plan-trip` to generate your personalized itinerary.
+
+destination: Tokyo, Japan
+origin_city: San Francisco, CA
+
+dates:
+  start: "2025-10-10"
+  end: "2025-10-17"
+  nights: 7
+
+budget:
+  total: 3000
+  currency: USD
+  notes: "Flights included in budget"
+
+travelers:
+  count: 1
+  type: solo
+  ages: [32]
+
+interests:
+  - street food and ramen
+  - anime and pop culture (Akihabara, Shibuya)
+  - temples and traditional culture
+  - local neighborhoods off the tourist trail
+  - day hikes (Mt. Fuji day trip if feasible)
+  - craft cocktail bars
+
+must_see:
+  - Senso-ji Temple
+  - Shibuya Crossing
+  - Tsukiji Outer Market
+  - Shinjuku at night
+
+avoid:
+  - large organized group tours
+  - overly touristy restaurants
+
+accommodation_preference: mid-range  # budget | mid-range | luxury
+
+dietary:
+  restrictions: none
+  notes: "Will eat anything — adventurous eater"
+
+other_notes: |
+  I have a Japan Rail Pass already purchased for the trip.
+  Happy to use the metro and walk — don't need taxis everywhere.
+  Interested in a day trip to Nikko or Kamakura if it fits.

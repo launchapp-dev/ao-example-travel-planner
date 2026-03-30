@@ -1,0 +1,315 @@
+phases:
+  parse-request:
+    mode: agent
+    agent: destination-researcher
+    directive: |
+      Read the trip request from requests/sample-trip.yaml (or any .yaml file in requests/).
+      Extract and structure the traveler's preferences into a clean profile:
+      - Destination (city/country)
+      - Travel dates (start date, end date, total nights)
+      - Budget (total amount, currency)
+      - Origin city (for flight estimates)
+      - Traveler profile (solo/couple/family, ages if relevant)
+      - Interests (e.g. food, history, hiking, nightlife, art, beaches)
+      - Must-see items (specific attractions the traveler listed)
+      - Avoid/constraints (anything they don't want to do or places to avoid)
+      - Accommodation preference (hostel/budget/mid-range/luxury)
+      - Dietary requirements or restrictions
+
+      Write the structured preferences to output/trip-preferences.json and
+      a human-readable summary to output/trip-brief.md.
+
+      This structured output will be read by all subsequent agents, so be thorough
+      and accurate. Do not invent preferences that aren't in the request.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  research-destination:
+    mode: agent
+    agent: destination-researcher
+    directive: |
+      Read output/trip-preferences.json to understand the destination and traveler profile.
+
+      Research the destination thoroughly and write findings to research/destination-intel.md covering:
+
+      1. CLIMATE & WEATHER: What to expect during the travel dates. Pack-worthy weather info.
+      2. VISA & ENTRY: Requirements for travelers (assume US passport unless specified otherwise).
+         Include how to apply, processing time, cost, and any COVID/health entry requirements.
+      3. SAFETY: Current safety rating, active advisories, areas to avoid, common scams.
+      4. LOCAL TRANSPORT: Airport transfer options (cost + time), metro/bus system, taxi apps,
+         day trip transport options. Include typical costs.
+      5. NEIGHBORHOODS: Best areas to stay based on the traveler's interests and budget tier.
+         Describe the vibe and proximity to attractions for each.
+      6. MONEY: Local currency, exchange tips, ATM availability, cash vs card culture.
+      7. CONNECTIVITY: SIM card options, typical data costs, wifi availability.
+      8. HEALTH: Required/recommended vaccinations, medical care quality, pharmacy access.
+
+      Also research the top 20-30 activities and attractions relevant to the traveler's stated
+      interests. Write these to research/activities.md with estimated costs and booking requirements.
+      This list will be the itinerary-planner's raw material.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  plan-itinerary:
+    mode: agent
+    agent: itinerary-planner
+    directive: |
+      Read the following files before planning:
+      - output/trip-preferences.json — traveler profile and constraints
+      - research/destination-intel.md — destination context
+      - research/activities.md — available activities with costs
+      - output/review.md — if it exists, review feedback to address
+
+      Use sequential-thinking to optimize the day-by-day schedule:
+      1. Group activities by geographic proximity
+      2. Sequence days to minimize transit and avoid scheduling conflicts
+      3. Balance activity intensity (busy days vs relaxed days)
+      4. Fit activities within the stated budget (sum up activity costs)
+
+      Build the itinerary and write two versions:
+      - output/itinerary.md — human-readable day-by-day plan with narrative descriptions
+      - output/itinerary.json — structured JSON with this schema:
+        {
+          "destination": "string",
+          "dates": { "start": "YYYY-MM-DD", "end": "YYYY-MM-DD", "nights": N },
+          "days": [
+            {
+              "day": N,
+              "date": "YYYY-MM-DD",
+              "theme": "string",
+              "morning": { "activity": "string", "location": "string", "duration": "string", "cost": N, "notes": "string" },
+              "afternoon": { "activity": "string", "location": "string", "duration": "string", "cost": N, "notes": "string" },
+              "evening": { "activity": "string", "location": "string", "duration": "string", "cost": N, "notes": "string" },
+              "meals": { "breakfast": "string", "lunch": "string", "dinner": "string" },
+              "transport": "string",
+              "estimated_spend": N
+            }
+          ],
+          "total_activity_cost": N
+        }
+
+      If this is a rework pass, read the review feedback and budget analysis carefully.
+      Address specific issues identified: swap expensive activities for cheaper ones,
+      fix pacing problems, resolve logistics issues flagged in review.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  find-accommodations:
+    mode: agent
+    agent: accommodation-finder
+    directive: |
+      Read output/itinerary.md and output/trip-preferences.json to understand:
+      - The neighborhood zones the itinerary centers on
+      - The traveler's accommodation preference (budget tier)
+      - Number of nights needed
+
+      Research accommodation options in 2-3 of the best-located neighborhoods for this itinerary.
+      For each option, estimate realistic nightly rates and total lodging cost.
+
+      Write output/accommodations.md with:
+      1. RECOMMENDED OPTION: Best value pick matching the traveler's budget tier
+         - Name/type, neighborhood, nightly rate, total cost for stay
+         - Why it's well-located for this specific itinerary
+         - What's included, booking platform
+      2. BUDGET ALTERNATIVE: Cheaper option (hostel/guesthouse) with trade-offs
+      3. SPLURGE OPTION: Premium pick if they want to upgrade
+      4. SHORT TABLE: All options with neighborhood, nightly rate, total, and pros/cons
+
+      Be honest about pricing — use realistic market rates, not best-case scenarios.
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  estimate-budget:
+    mode: agent
+    agent: budget-analyst
+    directive: |
+      Read all output files to build a complete budget estimate:
+      - output/trip-preferences.json — total budget, origin city, travel dates
+      - output/itinerary.json — activity costs per day
+      - output/accommodations.md — lodging costs
+      - research/destination-intel.md — transport, currency, cost of living context
+
+      Build a detailed budget breakdown:
+
+      FLIGHTS:
+      - Estimate round-trip flight cost from the stated origin city
+      - Use realistic pricing (not best-case deals)
+
+      ACCOMMODATION:
+      - Use the recommended option from accommodations.md
+      - Nightly rate × number of nights
+
+      FOOD (per day × number of days):
+      - Breakfast: typically included or cheap (~$5-15/day)
+      - Lunch: mid-range (~$10-20/day)
+      - Dinner: factor in a few nicer meals (~$20-40/day average)
+
+      ACTIVITIES:
+      - Sum up costs from itinerary.json day by day
+      - Add entrance fees not captured in itinerary
+
+      LOCAL TRANSPORT:
+      - Airport transfer (×2 for arrival and departure)
+      - Daily metro/bus/taxi budget × number of days
+
+      MISCELLANEOUS:
+      - Tips and gratuities
+      - Travel insurance estimate (~$5-10/day or ~$50-150 for the trip)
+      - SIM card / data
+      - Souvenir budget (from preferences if stated, else $50-100)
+      - Contingency: 12% of subtotal
+
+      TOTAL vs BUDGET:
+      - Compare total to stated budget from trip-preferences.json
+      - State variance as both dollars and percentage
+
+      Write output/budget.md (narrative) and output/budget.json (structured).
+
+      Return your decision contract at the end of your response as a JSON object on its own line:
+      {"verdict": "within-budget|over-budget|way-over", "total": <number>, "budget": <number>, "variance_pct": <number>, "reasoning": "string"}
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    decision_contract:
+      required_fields: [verdict, total, budget, variance_pct, reasoning]
+
+  review-trip:
+    mode: agent
+    agent: trip-reviewer
+    directive: |
+      Read all output files to perform a thorough quality review:
+      - output/trip-brief.md — original traveler request summary
+      - output/trip-preferences.json — traveler profile and constraints
+      - output/itinerary.md and output/itinerary.json — the planned itinerary
+      - output/accommodations.md — lodging recommendations
+      - output/budget.md and output/budget.json — cost breakdown
+      - research/destination-intel.md — destination context
+
+      Use sequential-thinking to work through each review dimension methodically:
+
+      1. PACING CHECK: Is each day realistic? Flag days with too many or too few hours of activity.
+         Calculate approximate hours scheduled per day and flag days over 10 hours of activities.
+      2. LOGISTICS CHECK: Are transit times between activities realistic?
+         Do consecutive activities cluster geographically?
+      3. BUDGET CHECK: Does the budget estimate reflect actual costs?
+         Are any major expense categories missing?
+      4. COMPLETENESS CHECK: Is all critical info present?
+         (visa, local transport, emergency contacts, currency info)
+      5. INTEREST FIT CHECK: Do activities match the traveler's stated interests?
+         Are their must-sees included?
+      6. FEASIBILITY CHECK: Opening hours, seasonal availability, booking requirements.
+      7. RED FLAGS: Safety concerns, known scams at listed locations, tourist traps.
+
+      Write a detailed review to output/review.md including:
+      - Overall assessment
+      - Issues found (numbered list, each with severity: CRITICAL / MODERATE / MINOR)
+      - Specific recommendations for fixes
+
+      Return your decision contract at the end of your response as a JSON object on its own line:
+      {"verdict": "approve|rework|fail", "issue_count": <number>, "critical_issues": ["string"], "reasoning": "string"}
+    capabilities:
+      mutates_state: true
+      writes_files: true
+    decision_contract:
+      required_fields: [verdict, issue_count, critical_issues, reasoning]
+
+  finalize-trip:
+    mode: agent
+    agent: concierge
+    directive: |
+      Read all output files to produce the concierge guide:
+      - output/trip-preferences.json — traveler profile, dates, destination
+      - output/itinerary.md — full planned itinerary
+      - output/accommodations.md — where they're staying
+      - research/destination-intel.md — destination context (health, safety, transport)
+
+      Create output/concierge-guide.md with these sections:
+
+      ## Packing List
+      Tailored to the destination's weather during the travel dates and the planned activities.
+      Organize by: Documents & Money | Clothing | Tech & Power | Health & Safety | Extras
+
+      ## Documents Checklist
+      - Passport validity (must have 6+ months beyond return date)
+      - Visa printout (if required)
+      - Travel insurance policy and emergency number
+      - Accommodation booking confirmations
+      - Itinerary copy (printed and digital)
+      - Emergency contacts (written on paper, not just phone)
+
+      ## Emergency Information
+      - Local emergency number (police, ambulance)
+      - Nearest hospital to accommodation
+      - Home country embassy address and 24h emergency line
+      - Travel insurance claim number and procedure
+
+      ## Recommended Apps
+      List 5-8 apps specifically useful for this destination with a one-line description each.
+
+      ## Useful Phrases
+      10-15 essential phrases in the local language with pronunciation guide.
+      Focus on: greetings, directions, ordering food, prices, emergencies.
+
+      ## Insider Tips
+      8-10 practical tips specific to this destination. Include at least one tip about:
+      - A common scam to avoid
+      - A local etiquette rule visitors often break
+      - A money-saving hack
+      - One "secret" that most tourists miss
+    capabilities:
+      mutates_state: true
+      writes_files: true
+
+  compile-output:
+    mode: command
+    command:
+      program: bash
+      args:
+        - "-c"
+        - |
+          set -e
+          OUTPUT_DIR="output"
+          PACKAGE="output/trip-package.md"
+
+          echo "# 🌍 Travel Package: {{subject_title}}" > "$PACKAGE"
+          echo "Generated: $(date '+%Y-%m-%d %H:%M')" >> "$PACKAGE"
+          echo "" >> "$PACKAGE"
+
+          # Append each section if it exists
+          for file in \
+            "output/trip-brief.md" \
+            "output/itinerary.md" \
+            "output/accommodations.md" \
+            "output/budget.md" \
+            "output/concierge-guide.md"; do
+            if [ -f "$file" ]; then
+              echo "---" >> "$PACKAGE"
+              echo "" >> "$PACKAGE"
+              cat "$file" >> "$PACKAGE"
+              echo "" >> "$PACKAGE"
+            fi
+          done
+
+          # Summarize JSON outputs
+          echo "---" >> "$PACKAGE"
+          echo "" >> "$PACKAGE"
+          echo "## Machine-Readable Outputs" >> "$PACKAGE"
+          echo "" >> "$PACKAGE"
+          for json in output/itinerary.json output/budget.json; do
+            if [ -f "$json" ]; then
+              echo "- \`$json\` — $(wc -c < "$json") bytes" >> "$PACKAGE"
+            fi
+          done
+
+          echo "" >> "$PACKAGE"
+          echo "---" >> "$PACKAGE"
+          echo "*Generated by AO Travel Planner*" >> "$PACKAGE"
+
+          echo "Trip package compiled: $PACKAGE"
+          wc -l "$PACKAGE"
+      cwd_mode: project_root
+      timeout_secs: 30
